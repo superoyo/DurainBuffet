@@ -38,13 +38,18 @@ const MAX_PEOPLE_PER_PHONE_PER_DAY = 5;
 // Apply Bangkok offset (+7) so the day boundary is consistent regardless
 // of where the server is hosted (Railway defaults to UTC).
 const TODAY_FILTER_SQL = `DATE(created_at, '+7 hours') = DATE('now', '+7 hours')`;
-const TIME_SLOTS = [
-  '10:00', '11:00', '12:00', '13:00', '14:00',
-  '15:00', '16:00', '17:00', '18:00', '19:00',
+// New (v2) data model: per-day list of slots, each with its own time, capacity, price.
+// Times available for admins to enable on a given day:
+const POSSIBLE_TIME_SLOTS = [
+  '06:00','07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00',
+  '15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00',
 ];
+// Default slot list applied when seeding a brand new day:
+const DEFAULT_DAY_TIMES = [
+  '08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00',
+];
+const DEFAULT_PRICE = Number(process.env.PRICE_PER_PERSON || 199);
 const DEFAULT_BOOKING_RANGE = { start: '2026-05-15', end: '2026-05-24' };
-// BOOKING_DATES is computed from settings after the DB opens — see refreshBookingDates() below.
-let BOOKING_DATES = [];
 
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
@@ -113,51 +118,95 @@ function todayLocalISO() {
 function isValidISODate(s) {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00:00').getTime());
 }
-function computeBookingDates() {
-  const start = getSetting('booking_start_date', DEFAULT_BOOKING_RANGE.start);
-  const end   = getSetting('booking_end_date',   DEFAULT_BOOKING_RANGE.end);
-  if (!isValidISODate(start) || !isValidISODate(end)) return [];
-  const startD = new Date(start + 'T00:00:00');
-  const endD   = new Date(end   + 'T00:00:00');
-  if (startD > endD) return [];
-  const out = [];
-  for (let d = new Date(startD); d <= endD; d.setDate(d.getDate() + 1)) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    out.push(`${y}-${m}-${day}`);
+// ─── New unified per-day config: settings['booking_days_config'] ───────
+// JSON shape:
+//   { "YYYY-MM-DD": {
+//       enabled: bool,                  // admin-managed day
+//       public:  bool,                  // visible to customers
+//       slots:   [ {time, capacity, price}, ... ]
+//   } }
+function getDaysConfig() {
+  try {
+    const raw = getSetting('booking_days_config', '');
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === 'object') ? obj : {};
+  } catch { return {}; }
+}
+function setDaysConfig(obj) {
+  setSetting('booking_days_config', JSON.stringify(obj));
+}
+function getDayConfig(date) {
+  const cfg = getDaysConfig();
+  return cfg[date] || null;
+}
+function isValidSlotsArray(arr) {
+  if (!Array.isArray(arr)) return false;
+  for (const s of arr) {
+    if (!s || typeof s !== 'object') return false;
+    if (!POSSIBLE_TIME_SLOTS.includes(s.time)) return false;
+    if (!Number.isInteger(s.capacity) || s.capacity < 1 || s.capacity > 100000) return false;
+    const p = Number(s.price);
+    if (!Number.isFinite(p) || p < 0 || p > 1000000) return false;
   }
-  return out;
+  return true;
 }
-function refreshBookingDates() {
-  BOOKING_DATES = computeBookingDates();
+function getEnabledDates() {
+  const cfg = getDaysConfig();
+  return Object.keys(cfg).filter(d => cfg[d] && cfg[d].enabled).sort();
 }
-refreshBookingDates();
+function getPublicDates() {
+  const cfg = getDaysConfig();
+  return Object.keys(cfg).filter(d => cfg[d] && cfg[d].enabled && cfg[d].public).sort();
+}
+function getDaySlots(date) {
+  const day = getDayConfig(date);
+  if (!day || !Array.isArray(day.slots)) return [];
+  return day.slots.map(s => s.time);
+}
+function getSlotConfig(date, time) {
+  const day = getDayConfig(date);
+  if (!day || !Array.isArray(day.slots)) return null;
+  const s = day.slots.find(x => x.time === time);
+  return s ? { capacity: s.capacity, price: s.price } : null;
+}
+function getSlotCapacity(date, time) {
+  const s = getSlotConfig(date, time);
+  return s ? s.capacity : DEFAULT_SLOT_CAPACITY;
+}
+function getSlotPrice(date, time) {
+  const s = getSlotConfig(date, time);
+  return s ? Number(s.price) : DEFAULT_PRICE;
+}
 
 // Returns one of: 'open' | 'closed-pre' | 'closed-post' | 'closed-manual'
 // + helpers to consume on the customer side.
 function getSiteState() {
-  const start = getSetting('booking_start_date', DEFAULT_BOOKING_RANGE.start);
-  const end   = getSetting('booking_end_date',   DEFAULT_BOOKING_RANGE.end);
   const manualMode = getSetting('site_manual_mode', 'auto'); // 'auto' | 'open' | 'closed'
   const today = todayLocalISO();
+  const publicDates = getPublicDates();
+  const earliest = publicDates[0] || '';
+  const latest   = publicDates[publicDates.length - 1] || '';
 
-  let withinRange = false;
-  if (isValidISODate(start) && isValidISODate(end)) {
-    withinRange = today >= start && today <= end;
-  }
+  // In auto mode, the site is open if today appears in the public list
+  // (any non-contiguous gaps are allowed: an admin can have public days
+  // wed/fri but not thu — site is closed on thu).
   let state;
-  if (manualMode === 'open')   state = 'open';
+  if (manualMode === 'open') state = 'open';
   else if (manualMode === 'closed') state = 'closed-manual';
-  else state = withinRange ? 'open' : (today < start ? 'closed-pre' : 'closed-post');
+  else if (publicDates.includes(today)) state = 'open';
+  else if (!publicDates.length) state = 'closed-post';
+  else if (today < earliest) state = 'closed-pre';
+  else if (today > latest) state = 'closed-post';
+  else state = 'closed-pre'; // today is in the gap before another future public date
 
   return {
     state,
     is_open: state === 'open',
-    booking_start_date: start,
-    booking_end_date:   end,
+    booking_start_date: earliest, // earliest public — used for countdown
+    booking_end_date:   latest,   // latest public — kept for legacy clients
     manual_mode: manualMode,
-    server_now:    new Date().toISOString(),
+    server_now: new Date().toISOString(),
     today,
   };
 }
@@ -213,11 +262,59 @@ db.exec(`
     ['transferred_at', `TEXT`],
     ['slip_ref', `TEXT`],
     ['slip_transfer_at', `TEXT`],
+    ['total_amount', `INTEGER`],
   ];
   for (const [name, def] of adds) {
     if (!cols.includes(name)) db.exec(`ALTER TABLE bookings ADD COLUMN ${name} ${def}`);
   }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_slip_ref ON bookings(slip_ref);`);
+})();
+
+// One-time seed of the new per-day config from the legacy start/end range +
+// optional per-day capacity overrides. Old keys (booking_start_date,
+// booking_end_date, slot_capacity_overrides) are intentionally left in
+// settings table — they're just no longer read after boot.
+(function seedDaysConfig() {
+  try {
+    const existing = getSetting('booking_days_config', '');
+    if (existing) return; // already migrated
+    const start = getSetting('booking_start_date', DEFAULT_BOOKING_RANGE.start);
+    const end   = getSetting('booking_end_date',   DEFAULT_BOOKING_RANGE.end);
+    if (!isValidISODate(start) || !isValidISODate(end)) return;
+    const startD = new Date(start + 'T00:00:00');
+    const endD   = new Date(end   + 'T00:00:00');
+    if (startD > endD) return;
+
+    // Read legacy capacity overrides if present
+    let overrides = {};
+    try {
+      const raw = getSetting('slot_capacity_overrides', '');
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') overrides = obj;
+      }
+    } catch { /* ignore */ }
+
+    const out = {};
+    for (let d = new Date(startD); d <= endD; d.setDate(d.getDate() + 1)) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const iso = `${y}-${m}-${day}`;
+      const cap = Number.isFinite(Number(overrides[iso])) && Number(overrides[iso]) > 0
+        ? Number(overrides[iso])
+        : DEFAULT_SLOT_CAPACITY;
+      out[iso] = {
+        enabled: true,
+        public: true,
+        slots: DEFAULT_DAY_TIMES.map(t => ({ time: t, capacity: cap, price: DEFAULT_PRICE })),
+      };
+    }
+    setDaysConfig(out);
+    console.log(`[migrate] seeded booking_days_config with ${Object.keys(out).length} day(s)`);
+  } catch (e) {
+    console.error('seedDaysConfig failed:', e.message);
+  }
 })();
 
 // One-time normalize: rewrite any non-canonical phone numbers in DB so all
@@ -277,29 +374,9 @@ function slotUsage(date, time) {
   return row.total;
 }
 
-// ─── Per-day slot capacity (admin-configurable) ─────────────
-// settings['slot_capacity_overrides'] = JSON { "YYYY-MM-DD": number }.
-// Any date not present falls back to DEFAULT_SLOT_CAPACITY.
-function getCapacityOverrides() {
-  try {
-    const raw = getSetting('slot_capacity_overrides', '');
-    if (!raw) return {};
-    const obj = JSON.parse(raw);
-    return (obj && typeof obj === 'object') ? obj : {};
-  } catch { return {}; }
-}
-function getSlotCapacity(date) {
-  const ov = getCapacityOverrides();
-  const v = Number(ov[date]);
-  return Number.isFinite(v) && v > 0 ? v : DEFAULT_SLOT_CAPACITY;
-}
-function setSlotCapacity(date, capacity) {
-  const ov = getCapacityOverrides();
-  ov[date] = capacity;
-  setSetting('slot_capacity_overrides', JSON.stringify(ov));
-}
-// Highest per-slot booked people across all slots of a day — the floor
-// below which capacity cannot be reduced (would orphan existing bookings).
+// Highest per-slot booked people across all slots of a day — used by the
+// "set capacity for all slots of this day" admin endpoint to enforce the
+// floor below which capacity cannot be reduced (would orphan bookings).
 function maxSlotUsageForDay(date) {
   const rows = db.prepare(`
     SELECT time_slot, COALESCE(SUM(num_people), 0) AS total
@@ -310,6 +387,26 @@ function maxSlotUsageForDay(date) {
   let max = 0;
   for (const r of rows) if (r.total > max) max = r.total;
   return max;
+}
+// Same, broken down per slot. Returns { "08:00": 5, ... }.
+function slotUsageMapForDay(date) {
+  const rows = db.prepare(`
+    SELECT time_slot, COALESCE(SUM(num_people), 0) AS total
+    FROM bookings
+    WHERE booking_date = ? AND payment_status NOT IN ('rejected', 'cancelled')
+    GROUP BY time_slot
+  `).all(date);
+  const out = {};
+  for (const r of rows) out[r.time_slot] = r.total;
+  return out;
+}
+// Count of active (non-rejected non-cancelled) bookings on a date.
+function activeBookingsCountForDay(date) {
+  const r = db.prepare(`
+    SELECT COUNT(*) AS n FROM bookings
+    WHERE booking_date = ? AND payment_status NOT IN ('rejected', 'cancelled')
+  `).get(date);
+  return r ? r.n : 0;
 }
 
 // Strip sensitive fields and hide code until payment is verified.
@@ -341,8 +438,9 @@ function validateBooking(b) {
   if (!Number.isInteger(people) || people < 1 || people > MAX_PEOPLE_PER_BOOKING) {
     errors.num_people = `จำนวนคนต้องอยู่ระหว่าง 1-${MAX_PEOPLE_PER_BOOKING}`;
   }
-  if (!BOOKING_DATES.includes(b.booking_date)) errors.booking_date = 'วันที่ไม่ถูกต้อง';
-  if (!TIME_SLOTS.includes(b.time_slot)) errors.time_slot = 'รอบเวลาไม่ถูกต้อง';
+  const publicDates = getPublicDates();
+  if (!publicDates.includes(b.booking_date)) errors.booking_date = 'วันที่ไม่ถูกต้อง';
+  else if (!getDaySlots(b.booking_date).includes(b.time_slot)) errors.time_slot = 'รอบเวลาไม่ถูกต้อง';
   if (!b.name || !String(b.name).trim()) errors.name = 'กรุณากรอกชื่อ-นามสกุล';
   if (!normalizePhone(b.phone)) errors.phone = 'เบอร์โทรต้องเป็น 10 หลัก เริ่มด้วย 0';
   // Email is optional — validate format only when provided
@@ -603,31 +701,170 @@ app.get('/api/site-state', (req, res) => {
 app.get('/api/admin/site-settings', requireAdmin, (req, res) => {
   res.json({
     ...getSiteState(),
-    booking_dates: BOOKING_DATES,
+    booking_dates: getPublicDates(),
   });
 });
 
-// Per-day slot capacity: list current values + floor (max booked/slot)
-app.get('/api/admin/day-capacity', requireAdmin, (req, res) => {
-  const dates = BOOKING_DATES.map(d => ({
-    date: d,
-    capacity: getSlotCapacity(d),
-    min_allowed: maxSlotUsageForDay(d), // can't reduce below this
-  }));
+app.post('/api/admin/site-settings', requireAdmin, (req, res) => {
+  // Only manual_mode is accepted now — dates are managed via /api/admin/booking-days/*.
+  const body = req.body || {};
+  const errors = {};
+  const manual = body.manual_mode;
+  if (manual !== undefined && !['auto', 'open', 'closed'].includes(manual)) {
+    errors.manual_mode = 'ค่าโหมดไม่ถูกต้อง';
+  }
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'invalid', fields: errors });
+  }
+  if (manual !== undefined) setSetting('site_manual_mode', manual);
   res.json({
-    default: DEFAULT_SLOT_CAPACITY,
-    slots_per_day: TIME_SLOTS.length,
-    dates,
+    ...getSiteState(),
+    booking_dates: getPublicDates(),
   });
 });
 
-// Set capacity for a single day. Decreasing is blocked below the busiest
-// slot's booked headcount that day (would orphan existing bookings).
+// ─── Booking days admin endpoints (new unified config) ─────────
+app.get('/api/admin/booking-days', requireAdmin, (req, res) => {
+  const cfg = getDaysConfig();
+  const days = {};
+  for (const date of Object.keys(cfg).sort()) {
+    const d = cfg[date] || {};
+    const usage = slotUsageMapForDay(date);
+    days[date] = {
+      enabled: !!d.enabled,
+      public:  !!d.public,
+      slots: Array.isArray(d.slots) ? d.slots.slice() : [],
+      has_active_bookings: activeBookingsCountForDay(date) > 0,
+      max_slot_usage_per_slot: usage, // {"08:00": 5, ...} — UI uses to lock capacity decreases below floor
+    };
+  }
+  res.json({
+    default_price: DEFAULT_PRICE,
+    default_capacity: DEFAULT_SLOT_CAPACITY,
+    possible_times: POSSIBLE_TIME_SLOTS,
+    default_times: DEFAULT_DAY_TIMES,
+    days,
+  });
+});
+
+// Upsert one day's config. Body: { enabled, public, slots: [{time, capacity, price}] }.
+// - Block disabling a day with active bookings.
+// - Block removing a slot that has active bookings on that (date,time).
+// - Block reducing a slot's capacity below the active head-count for that slot.
+app.post('/api/admin/booking-days/:date', requireAdmin, (req, res) => {
+  const date = String(req.params.date || '').trim();
+  if (!isValidISODate(date)) {
+    return res.status(400).json({ error: 'invalid_date', message: 'รูปแบบวันที่ไม่ถูกต้อง (YYYY-MM-DD)' });
+  }
+  const body = req.body || {};
+  const cfg = getDaysConfig();
+  const before = cfg[date] || null;
+
+  const enabled = body.enabled === undefined ? (before ? !!before.enabled : true) : !!body.enabled;
+  const isPublic = body.public === undefined ? (before ? !!before.public : true) : !!body.public;
+
+  // Default slots when none provided
+  let slots;
+  if (body.slots === undefined) {
+    slots = before && Array.isArray(before.slots)
+      ? before.slots.slice()
+      : DEFAULT_DAY_TIMES.map(t => ({ time: t, capacity: DEFAULT_SLOT_CAPACITY, price: DEFAULT_PRICE }));
+  } else {
+    if (!Array.isArray(body.slots)) {
+      return res.status(400).json({ error: 'invalid_slots', message: 'slots ต้องเป็น array' });
+    }
+    // Normalize each slot
+    slots = body.slots.map(s => ({
+      time: String(s?.time || ''),
+      capacity: Number(s?.capacity),
+      price: Number(s?.price),
+    }));
+    if (!isValidSlotsArray(slots)) {
+      return res.status(400).json({
+        error: 'invalid_slots',
+        message: 'slots ต้องเป็น {time, capacity, price} ทุกตัว · time ใน POSSIBLE_TIME_SLOTS · capacity เป็นจำนวนเต็มบวก · price ≥ 0',
+      });
+    }
+    // No duplicate times
+    const seen = new Set();
+    for (const s of slots) {
+      if (seen.has(s.time)) return res.status(400).json({ error: 'duplicate_time', message: `รอบ ${s.time} ซ้ำ` });
+      seen.add(s.time);
+    }
+    // Sort by time for stable storage
+    slots.sort((a, b) => a.time.localeCompare(b.time));
+  }
+
+  // Conflict checks against existing bookings
+  const usage = slotUsageMapForDay(date);
+
+  // Disabling a day with active bookings: blocked
+  if (!enabled) {
+    const n = activeBookingsCountForDay(date);
+    if (n > 0) {
+      return res.status(409).json({ error: 'has_active_bookings', count: n, message: `วันนี้มีการจอง ${n} รายการ ยกเลิกไม่ได้` });
+    }
+  }
+
+  // Removing a slot that has active bookings: blocked
+  const newTimes = new Set(slots.map(s => s.time));
+  for (const time of Object.keys(usage)) {
+    if (usage[time] > 0 && !newTimes.has(time)) {
+      return res.status(409).json({
+        error: 'slot_has_active_bookings',
+        time,
+        count: usage[time],
+        message: `รอบ ${time} มีการจอง ${usage[time]} คนแล้ว ลบรอบไม่ได้`,
+      });
+    }
+  }
+
+  // Capacity decrease below floor (per-slot): blocked
+  for (const s of slots) {
+    const floor = usage[s.time] || 0;
+    if (s.capacity < floor) {
+      return res.status(409).json({
+        error: 'below_floor',
+        time: s.time,
+        min_allowed: floor,
+        message: `รอบ ${s.time} มี ${floor} คนจองอยู่ ตั้งได้ต่ำสุด ${floor}`,
+      });
+    }
+  }
+
+  // Save
+  cfg[date] = { enabled, public: isPublic && enabled, slots };
+  setDaysConfig(cfg);
+  logSys('booking_day_change', { date, before, after: cfg[date] });
+  res.json({ ok: true, date, day: cfg[date] });
+});
+
+app.delete('/api/admin/booking-days/:date', requireAdmin, (req, res) => {
+  const date = String(req.params.date || '').trim();
+  if (!isValidISODate(date)) {
+    return res.status(400).json({ error: 'invalid_date' });
+  }
+  const cfg = getDaysConfig();
+  const before = cfg[date] || null;
+  if (!before) return res.json({ ok: true, removed: false });
+  const n = activeBookingsCountForDay(date);
+  if (n > 0) {
+    return res.status(409).json({ error: 'has_active_bookings', count: n, message: `วันนี้มีการจอง ${n} รายการ ลบไม่ได้` });
+  }
+  delete cfg[date];
+  setDaysConfig(cfg);
+  logSys('booking_day_change', { date, before, after: null });
+  res.json({ ok: true, removed: true });
+});
+
+// Legacy "set capacity for the whole day" — apply to every slot of that day.
 app.post('/api/admin/day-capacity', requireAdmin, (req, res) => {
   const date = String(req.body?.date || '').trim();
   const capacity = Number(req.body?.capacity);
-  if (!BOOKING_DATES.includes(date)) {
-    return res.status(400).json({ error: 'invalid_date', message: 'วันที่ไม่อยู่ในช่วงที่เปิดจอง' });
+  const cfg = getDaysConfig();
+  const day = cfg[date];
+  if (!day || !day.enabled) {
+    return res.status(400).json({ error: 'invalid_date', message: 'วันที่ไม่อยู่ในรายการที่เปิดให้จอง' });
   }
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000) {
     return res.status(400).json({ error: 'invalid_capacity', message: 'จำนวนคนต่อรอบต้องเป็นจำนวนเต็มบวก' });
@@ -640,53 +877,12 @@ app.post('/api/admin/day-capacity', requireAdmin, (req, res) => {
       message: `ลดไม่ได้ — รอบที่จองเยอะสุดของวันนี้มี ${floor} คนแล้ว ตั้งได้ต่ำสุด ${floor}`,
     });
   }
-  const prev = getSlotCapacity(date);
-  setSlotCapacity(date, capacity);
-  logSys('day_capacity_change', { date, from: prev, to: capacity });
-  res.json({ ok: true, date, capacity, previous: prev, min_allowed: floor });
-});
-
-app.post('/api/admin/site-settings', requireAdmin, (req, res) => {
-  const body = req.body || {};
-  const errors = {};
-
-  let start = body.booking_start_date;
-  let end   = body.booking_end_date;
-  if (start !== undefined) {
-    if (!isValidISODate(start)) errors.booking_start_date = 'รูปแบบวันที่ไม่ถูกต้อง';
-  }
-  if (end !== undefined) {
-    if (!isValidISODate(end)) errors.booking_end_date = 'รูปแบบวันที่ไม่ถูกต้อง';
-  }
-  if (!Object.keys(errors).length && start && end) {
-    if (new Date(start + 'T00:00:00') > new Date(end + 'T00:00:00')) {
-      errors.booking_end_date = 'วันสุดท้ายต้องไม่ก่อนวันเริ่ม';
-    } else {
-      const days = Math.floor(
-        (new Date(end + 'T00:00:00') - new Date(start + 'T00:00:00')) / 86400000
-      ) + 1;
-      if (days > 90) errors.booking_end_date = 'ช่วงวันต้องไม่เกิน 90 วัน';
-    }
-  }
-
-  let manual = body.manual_mode;
-  if (manual !== undefined && !['auto', 'open', 'closed'].includes(manual)) {
-    errors.manual_mode = 'ค่าโหมดไม่ถูกต้อง';
-  }
-
-  if (Object.keys(errors).length) {
-    return res.status(400).json({ error: 'invalid', fields: errors });
-  }
-
-  if (start  !== undefined) setSetting('booking_start_date', start);
-  if (end    !== undefined) setSetting('booking_end_date',   end);
-  if (manual !== undefined) setSetting('site_manual_mode',   manual);
-  refreshBookingDates();
-
-  res.json({
-    ...getSiteState(),
-    booking_dates: BOOKING_DATES,
-  });
+  const before = JSON.parse(JSON.stringify(day));
+  day.slots = (day.slots || []).map(s => ({ ...s, capacity }));
+  cfg[date] = day;
+  setDaysConfig(cfg);
+  logSys('booking_day_change', { date, before, after: day });
+  res.json({ ok: true, date, capacity, min_allowed: floor });
 });
 
 app.delete('/api/admin/banner', requireAdmin, (req, res) => {
@@ -702,13 +898,21 @@ app.delete('/api/admin/banner', requireAdmin, (req, res) => {
 
 // ─── Public APIs ────────────────────────────────────────────────────────
 app.get('/api/config', (req, res) => {
-  const capacities = {};
-  for (const d of BOOKING_DATES) capacities[d] = getSlotCapacity(d);
+  const dates = getPublicDates();
+  const days = {};
+  for (const d of dates) {
+    const day = getDayConfig(d);
+    days[d] = {
+      slots: (day && Array.isArray(day.slots) ? day.slots : []).map(s => ({
+        time: s.time, capacity: s.capacity, price: Number(s.price),
+      })),
+    };
+  }
   res.json({
-    dates: BOOKING_DATES,
-    slots: TIME_SLOTS,
-    capacity: DEFAULT_SLOT_CAPACITY,
-    capacities,
+    dates,
+    days,
+    default_price: DEFAULT_PRICE,
+    default_capacity: DEFAULT_SLOT_CAPACITY,
     bank: BANK_INFO,
   });
 });
@@ -724,17 +928,24 @@ app.get('/api/availability', (req, res) => {
   const usage = new Map();
   for (const r of rows) usage.set(`${r.booking_date}|${r.time_slot}`, r.total);
 
-  const result = {};
-  for (const date of BOOKING_DATES) {
-    result[date] = {};
-    const cap = getSlotCapacity(date);
-    for (const time of TIME_SLOTS) {
-      const booked = usage.get(`${date}|${time}`) || 0;
-      const remaining = cap - booked;
-      result[date][time] = { booked, remaining, available: remaining >= people, capacity: cap };
+  const slots = {};
+  for (const date of getPublicDates()) {
+    slots[date] = {};
+    const day = getDayConfig(date);
+    const slotList = (day && Array.isArray(day.slots)) ? day.slots : [];
+    for (const s of slotList) {
+      const booked = usage.get(`${date}|${s.time}`) || 0;
+      const remaining = s.capacity - booked;
+      slots[date][s.time] = {
+        booked,
+        remaining,
+        available: remaining >= people,
+        capacity: s.capacity,
+        price: Number(s.price),
+      };
     }
   }
-  res.json({ people, capacity: DEFAULT_SLOT_CAPACITY, slots: result });
+  res.json({ people, slots });
 });
 
 app.post('/api/booking', (req, res) => {
@@ -778,17 +989,20 @@ app.post('/api/booking', (req, res) => {
       throw err;
     }
 
+    const cap = getSlotCapacity(booking_date, time_slot);
     const used = slotUsage(booking_date, time_slot);
-    if (used + num_people > getSlotCapacity(booking_date)) {
+    if (used + num_people > cap) {
       const err = new Error('full');
       err.code = 'FULL';
-      err.remaining = getSlotCapacity(booking_date) - used;
+      err.remaining = cap - used;
       throw err;
     }
+    const price = getSlotPrice(booking_date, time_slot);
+    const totalAmount = Math.round(price * num_people);
     const code = generateCode();
     const info = db.prepare(`
-      INSERT INTO bookings (code, name, phone, email, num_people, booking_date, time_slot, payment_status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+      INSERT INTO bookings (code, name, phone, email, num_people, booking_date, time_slot, payment_status, total_amount)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
     `).run(
       code,
       String(name).trim(),
@@ -797,6 +1011,7 @@ app.post('/api/booking', (req, res) => {
       num_people,
       booking_date,
       time_slot,
+      totalAmount,
     );
     return db.prepare('SELECT * FROM bookings WHERE id = ?').get(info.lastInsertRowid);
   });
@@ -904,10 +1119,11 @@ app.post('/api/booking/:id/slip', (req, res, next) => {
   // When re-uploading from rejected state, the slot capacity was freed —
   // recheck before letting the booking back in (someone else may have taken the seats).
   if (booking.payment_status === 'rejected') {
+    const cap = getSlotCapacity(booking.booking_date, booking.time_slot);
     const used = slotUsage(booking.booking_date, booking.time_slot);
-    if (used + booking.num_people > getSlotCapacity(booking.booking_date)) {
+    if (used + booking.num_people > cap) {
       unlinkSlip(req.file.filename);
-      const remaining = getSlotCapacity(booking.booking_date) - used;
+      const remaining = cap - used;
       return res.status(409).json({
         error: 'slot_full',
         remaining,
@@ -949,12 +1165,17 @@ app.get('/api/admin/overview', requireAdmin, (req, res) => {
   const usage = new Map();
   for (const r of rows) usage.set(`${r.booking_date}|${r.time_slot}`, r);
 
+  const enabledDates = getEnabledDates();
   const matrix = {};
-  for (const date of BOOKING_DATES) {
-    matrix[date] = {};
-    for (const time of TIME_SLOTS) {
-      const r = usage.get(`${date}|${time}`);
-      matrix[date][time] = {
+  for (const date of enabledDates) {
+    const day = getDayConfig(date) || {};
+    const slotList = Array.isArray(day.slots) ? day.slots : [];
+    const cells = {};
+    for (const s of slotList) {
+      const r = usage.get(`${date}|${s.time}`);
+      cells[s.time] = {
+        capacity: s.capacity,
+        price: Number(s.price),
         total_people: r?.total_people ?? 0,
         verified_people: r?.verified_people ?? 0,
         pending_review_people: r?.pending_review_people ?? 0,
@@ -963,11 +1184,21 @@ app.get('/api/admin/overview', requireAdmin, (req, res) => {
         bookings_count: r?.bookings_count ?? 0,
         pending_review_count: r?.pending_review_count ?? 0,
         unpaid_count: r?.unpaid_count ?? 0,
-        capacity: getSlotCapacity(date),
       };
     }
+    matrix[date] = {
+      enabled: !!day.enabled,
+      public:  !!day.public,
+      slots: slotList.map(s => s.time),
+      cells,
+    };
   }
-  res.json({ dates: BOOKING_DATES, slots: TIME_SLOTS, capacity: DEFAULT_SLOT_CAPACITY, matrix });
+  res.json({
+    dates: enabledDates,
+    default_price: DEFAULT_PRICE,
+    default_capacity: DEFAULT_SLOT_CAPACITY,
+    matrix,
+  });
 });
 
 // Free-text search across name + phone — used by admin home search bar.
@@ -1029,11 +1260,12 @@ app.get('/api/admin/bookings', requireAdmin, (req, res) => {
   const params = [];
 
   if (date) {
-    if (!BOOKING_DATES.includes(date)) return res.status(400).json({ error: 'invalid_date' });
+    const enabledDates = getEnabledDates();
+    if (!enabledDates.includes(date)) return res.status(400).json({ error: 'invalid_date' });
     conds.push('booking_date = ?');
     params.push(date);
     if (time) {
-      if (!TIME_SLOTS.includes(time)) return res.status(400).json({ error: 'invalid_time' });
+      if (!getDaySlots(date).includes(time)) return res.status(400).json({ error: 'invalid_time' });
       conds.push('time_slot = ?');
       params.push(time);
     }
@@ -1043,7 +1275,7 @@ app.get('/api/admin/bookings', requireAdmin, (req, res) => {
     SELECT id, code, name, phone, email, num_people,
            booking_date, time_slot,
            payment_status, slip_path, slip_uploaded_at, verified_at, rejected_reason,
-           used, used_at, created_at
+           used, used_at, created_at, total_amount
     FROM bookings
     WHERE ${conds.join(' AND ')}
     ORDER BY created_at DESC
@@ -1060,7 +1292,9 @@ app.get('/api/admin/bookings', requireAdmin, (req, res) => {
     const submitted = active.filter(b => b.payment_status === 'submitted').reduce((s, b) => s + b.num_people, 0);
     const usedCnt   = active.filter(b => b.used).reduce((s, b) => s + b.num_people, 0);
     stats = {
-      capacity: getSlotCapacity(date),
+      capacity: getSlotCapacity(date, time),
+      slot_capacity: getSlotCapacity(date, time),
+      slot_price: getSlotPrice(date, time),
       total_people: total,
       verified_people: verified,
       pending_review_people: submitted,
@@ -1073,13 +1307,13 @@ app.get('/api/admin/bookings', requireAdmin, (req, res) => {
 
 app.get('/api/admin/slot', requireAdmin, (req, res) => {
   const { date, time } = req.query;
-  if (!BOOKING_DATES.includes(date) || !TIME_SLOTS.includes(time)) {
+  if (!getEnabledDates().includes(date) || !getDaySlots(date).includes(time)) {
     return res.status(400).json({ error: 'invalid date/time' });
   }
   const bookings = db.prepare(`
     SELECT id, code, name, phone, email, num_people,
            payment_status, slip_path, slip_uploaded_at, verified_at, rejected_reason,
-           used, used_at, created_at
+           used, used_at, created_at, total_amount
     FROM bookings
     WHERE booking_date = ? AND time_slot = ?
     ORDER BY created_at ASC
@@ -1095,7 +1329,9 @@ app.get('/api/admin/slot', requireAdmin, (req, res) => {
 
   res.json({
     date, time,
-    capacity: getSlotCapacity(date),
+    capacity: getSlotCapacity(date, time),
+    slot_capacity: getSlotCapacity(date, time),
+    slot_price: getSlotPrice(date, time),
     total_people: total,
     verified_people: verified,
     pending_review_people: submitted,
@@ -1127,16 +1363,25 @@ function csvCell(v) {
 }
 function bookingsCsv(rows) {
   const headers = ['#', 'รหัสตั๋ว', 'ชื่อ-นามสกุล', 'เบอร์โทร', 'อีเมล',
-    'จำนวนคน', 'วันที่จอง', 'รอบเวลา', 'สถานะ', 'ใช้สิทธิ์',
+    'จำนวนคน', 'วันที่จอง', 'รอบเวลา', 'ราคา/คน', 'ยอดรวม', 'สถานะ', 'ใช้สิทธิ์',
     'ส่งสลิปเมื่อ', 'ยืนยันเมื่อ', 'ยอด/อ้างอิงสลิป', 'เหตุผลปฏิเสธ/ยกเลิก', 'created_at'];
-  const lines = rows.map((b, i) => [
-    i + 1, b.code || '', b.name, b.phone, b.email || '',
-    b.num_people, b.booking_date, b.time_slot,
-    STATUS_TH[b.payment_status] || b.payment_status,
-    b.used ? 'ใช้สิทธิ์แล้ว' : '',
-    b.slip_uploaded_at || '', b.verified_at || '',
-    b.slip_ref || '', b.rejected_reason || '', b.created_at || '',
-  ].map(csvCell).join(','));
+  const lines = rows.map((b, i) => {
+    const price = (b.total_amount && b.num_people)
+      ? Math.round(b.total_amount / b.num_people)
+      : getSlotPrice(b.booking_date, b.time_slot);
+    const total = b.total_amount != null
+      ? b.total_amount
+      : Math.round(price * (b.num_people || 0));
+    return [
+      i + 1, b.code || '', b.name, b.phone, b.email || '',
+      b.num_people, b.booking_date, b.time_slot,
+      price, total,
+      STATUS_TH[b.payment_status] || b.payment_status,
+      b.used ? 'ใช้สิทธิ์แล้ว' : '',
+      b.slip_uploaded_at || '', b.verified_at || '',
+      b.slip_ref || '', b.rejected_reason || '', b.created_at || '',
+    ].map(csvCell).join(',');
+  });
   return [headers.map(csvCell).join(','), ...lines].join('\r\n');
 }
 
@@ -1145,10 +1390,10 @@ function bookingsCsv(rows) {
 app.get('/api/admin/report/names', requireAdmin, (req, res) => {
   const date = String(req.query.date || '').trim();
   const time = String(req.query.time || '').trim();
-  if (!BOOKING_DATES.includes(date)) return res.status(400).json({ error: 'invalid_date' });
+  if (!getEnabledDates().includes(date)) return res.status(400).json({ error: 'invalid_date' });
   let rows;
   if (time) {
-    if (!TIME_SLOTS.includes(time)) return res.status(400).json({ error: 'invalid_time' });
+    if (!getDaySlots(date).includes(time)) return res.status(400).json({ error: 'invalid_time' });
     rows = db.prepare(`SELECT * FROM bookings WHERE booking_date = ? AND time_slot = ? ORDER BY time_slot, created_at ASC`).all(date, time);
   } else {
     rows = db.prepare(`SELECT * FROM bookings WHERE booking_date = ? ORDER BY time_slot, created_at ASC`).all(date);
@@ -1163,10 +1408,10 @@ app.get('/api/admin/report/names', requireAdmin, (req, res) => {
 app.get('/api/admin/report/slips', requireAdmin, (req, res) => {
   const date = String(req.query.date || '').trim();
   const time = String(req.query.time || '').trim();
-  if (!BOOKING_DATES.includes(date)) return res.status(400).json({ error: 'invalid_date' });
+  if (!getEnabledDates().includes(date)) return res.status(400).json({ error: 'invalid_date' });
   let rows;
   if (time) {
-    if (!TIME_SLOTS.includes(time)) return res.status(400).json({ error: 'invalid_time' });
+    if (!getDaySlots(date).includes(time)) return res.status(400).json({ error: 'invalid_time' });
     rows = db.prepare(`SELECT * FROM bookings WHERE booking_date = ? AND time_slot = ? AND slip_path IS NOT NULL ORDER BY created_at ASC`).all(date, time);
   } else {
     rows = db.prepare(`SELECT * FROM bookings WHERE booking_date = ? AND slip_path IS NOT NULL ORDER BY time_slot, created_at ASC`).all(date);
@@ -1291,8 +1536,8 @@ app.post('/api/admin/bookings/:id/reset', requireAdmin, (req, res) => {
 app.post('/api/admin/bookings/:id/transfer', requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   const { date: newDate, time: newTime } = req.body || {};
-  if (!BOOKING_DATES.includes(newDate)) return res.status(400).json({ error: 'invalid_date' });
-  if (!TIME_SLOTS.includes(newTime))    return res.status(400).json({ error: 'invalid_time' });
+  if (!getEnabledDates().includes(newDate)) return res.status(400).json({ error: 'invalid_date' });
+  if (!getDaySlots(newDate).includes(newTime)) return res.status(400).json({ error: 'invalid_time' });
 
   const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
   if (!booking) return res.status(404).json({ error: 'not_found' });
@@ -1309,15 +1554,16 @@ app.post('/api/admin/bookings/:id/transfer', requireAdmin, (req, res) => {
 
   const tx = db.transaction(() => {
     // Capacity at destination — exclude this booking so a same-slot reflow doesn't double count
+    const destCap = getSlotCapacity(newDate, newTime);
     const destUsage = db.prepare(`
       SELECT COALESCE(SUM(num_people), 0) AS total
       FROM bookings
       WHERE booking_date = ? AND time_slot = ? AND payment_status NOT IN ('rejected', 'cancelled') AND id != ?
     `).get(newDate, newTime, id);
-    if (destUsage.total + booking.num_people > getSlotCapacity(newDate)) {
+    if (destUsage.total + booking.num_people > destCap) {
       const err = new Error('full');
       err.code = 'FULL';
-      err.remaining = getSlotCapacity(newDate) - destUsage.total;
+      err.remaining = destCap - destUsage.total;
       throw err;
     }
     // Capture original on the first transfer only — subsequent moves keep the
@@ -1513,7 +1759,6 @@ function performRestore(payload) {
     }
   }
 
-  refreshBookingDates();
   return { before, after: countBookings(), restored_slips: payload.slipsByName.size };
 }
 

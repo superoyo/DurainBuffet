@@ -1057,14 +1057,22 @@ function renderSlots() {
   $('time-hint').textContent = `วันที่ ${fmtDateLong(state.date)} • รอบละ 1 ชั่วโมง`;
   const grid = $('slot-grid');
   grid.innerHTML = '';
-  const slots = state.availability.slots[state.date];
-  for (const time of state.config.slots) {
+  const slots = state.availability.slots[state.date] || {};
+  // Per-day slot list comes from /api/config.days[date].slots[].time
+  const dayCfg = state.config.days?.[state.date];
+  const slotTimes = dayCfg?.slots?.map(s => s.time) || Object.keys(slots);
+  for (const time of slotTimes) {
     const info = slots[time];
+    if (!info) continue;
     const card = document.createElement('div');
     card.className = 'slot-card' + (info.available ? '' : ' disabled') + (state.time === time ? ' selected' : '');
+    const priceLine = info.price != null
+      ? `<div class="slot-meta-price">${Number(info.price).toLocaleString('th-TH')} บาท/คน</div>`
+      : '';
     card.innerHTML = `
       <div class="slot-time">${fmtSlot(time)}</div>
       <div class="slot-meta">${info.available ? `เหลือ ${info.remaining} ที่นั่ง` : 'เต็ม'}</div>
+      ${priceLine}
     `;
     if (info.available) card.onclick = () => { state.time = time; renderSlots(); $('next-2').disabled = false; };
     grid.appendChild(card);
@@ -1284,9 +1292,10 @@ async function getPaymentInfo() {
 
 function renderPayBox(b) {
   const bank = state.config.bank;
-  const total = bank.price_per_person * b.num_people;
+  const pricePerPerson = bookingPricePerPerson(b);
+  const total = bookingTotal(b);
   $('pay-total').textContent = fmtBaht(total);
-  $('pay-breakdown').textContent = `${b.num_people} คน × ${fmtBaht(bank.price_per_person)}/คน`;
+  $('pay-breakdown').textContent = `${b.num_people} คน × ${fmtBaht(pricePerPerson)}/คน`;
   applyPaymentDisplay({
     topTextEl: $('pay-top-text'),
     imageEl:   $('pay-image'),
@@ -1296,6 +1305,21 @@ function renderPayBox(b) {
     noEl:      $('pay-no'),
     bank,
   });
+}
+
+// Resolve the price-per-person for a booking. Prefer the persisted
+// total_amount (canonical), then the slot's current price from config,
+// then the bank's fallback. This keeps old bookings (no total_amount)
+// looking sensible after a price change.
+function bookingPricePerPerson(b) {
+  if (b.total_amount && b.num_people) return Math.round(b.total_amount / b.num_people);
+  const slot = state.config?.days?.[b.booking_date]?.slots?.find(s => s.time === b.time_slot);
+  if (slot && slot.price != null) return Number(slot.price);
+  return Number(state.config?.default_price ?? state.config?.bank?.price_per_person ?? 199);
+}
+function bookingTotal(b) {
+  if (b.total_amount != null) return b.total_amount;
+  return Math.round(bookingPricePerPerson(b) * (b.num_people || 0));
 }
 
 async function applyPaymentDisplay(els) {
@@ -1568,6 +1592,9 @@ function renderLkList() {
     const card = document.createElement('div');
     card.className = 'booking-card';
     card.style.cursor = 'pointer';
+    const totalLine = b.total_amount != null
+      ? `<div style="font-size:12px; color:var(--muted);">ยอด: <b>${fmtBaht(b.total_amount)}</b></div>`
+      : '';
     card.innerHTML = `
       <div class="booking-card-head">
         <div>
@@ -1580,6 +1607,7 @@ function renderLkList() {
         </div>
       </div>
       <div style="font-size:12px; color:var(--muted);">${escapeHtml(b.name)}</div>
+      ${totalLine}
       ${countdownRow}
       <div class="${ctaClass}">${ctaText}</div>
     `;
@@ -1606,7 +1634,7 @@ function renderLkDetail() {
   } else {
     paySection.style.display = 'block';
     const bank = state.config.bank;
-    $('lk-pay-total').textContent = fmtBaht(bank.price_per_person * b.num_people);
+    $('lk-pay-total').textContent = fmtBaht(bookingTotal(b));
     applyPaymentDisplay({
       topTextEl: $('lk-pay-top-text'),
       imageEl:   $('lk-pay-image'),

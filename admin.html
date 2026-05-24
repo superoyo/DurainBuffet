@@ -358,6 +358,121 @@
   }
   .dates-preview-empty { font-size: 12px; color: var(--danger); }
 
+  /* ─── Calendar + per-day slot editor (site settings) ──── */
+  .calendar-toolbar {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px;
+  }
+  .cal-month-label {
+    font-weight: 800; font-size: 16px; color: var(--text);
+    min-width: 160px; text-align: center;
+  }
+  .calendar-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+    background: var(--brand-cream); padding: 10px; border-radius: 12px;
+    border: 1px solid var(--border-soft);
+  }
+  .cal-cell-head {
+    font-size: 11px; color: var(--muted); text-align: center;
+    padding: 4px 0; font-weight: 700;
+  }
+  .cal-cell {
+    background: #fff; border: 1px solid var(--border-soft);
+    border-radius: 10px; padding: 8px 6px; min-height: 56px;
+    cursor: pointer; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    position: relative;
+    transition: transform 0.08s ease, box-shadow 0.15s ease;
+  }
+  .cal-cell:hover { box-shadow: 0 3px 10px rgba(255,158,145,0.18); }
+  .cal-cell.muted { opacity: 0.35; }
+  .cal-cell.today { box-shadow: inset 0 0 0 2px #2563EB; }
+  .cal-cell.disabled-day { background: #FAFAFA; }
+  .cal-cell.editing { box-shadow: 0 0 0 3px #FF7A6D; }
+  .cal-cell .cal-num { font-weight: 800; font-size: 16px; }
+  .cal-cell .cal-meta { font-size: 10px; color: var(--muted); }
+  .cal-cell.enabled-public {
+    background: #DCFCE7; border-color: #16A34A;
+  }
+  .cal-cell.enabled-public .cal-meta { color: #065F46; font-weight: 700; }
+  .cal-cell.enabled-private {
+    background: #FEF3C7; border-color: #F59E0B;
+  }
+  .cal-cell.enabled-private .cal-meta { color: #92400E; font-weight: 700; }
+  .calendar-legend {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    margin-top: 10px; font-size: 11px; color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+    vertical-align: middle; margin-right: 4px;
+  }
+  .dot-enabled         { background: #DCFCE7; border: 1px solid #16A34A; }
+  .dot-enabled-private { background: #FEF3C7; border: 1px solid #F59E0B; }
+  .dot-disabled        { background: #fff;    border: 1px solid var(--border-soft); }
+
+  .day-editor-quick {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    background: var(--brand-cream); padding: 10px 14px;
+    border: 1px solid var(--border-soft); border-radius: 10px;
+    margin: 14px 0 12px 0;
+  }
+  .quick-row { display: flex; align-items: center; gap: 6px; }
+  .quick-label { font-size: 12px; font-weight: 700; color: var(--text); }
+  .day-editor-quick input[type="number"] {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+  }
+  .slot-table-wrap { overflow-x: auto; }
+  .slot-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .slot-table th, .slot-table td {
+    padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border-soft);
+  }
+  .slot-table thead th {
+    font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase;
+  }
+  .slot-table tbody tr.off { opacity: 0.5; }
+  .slot-table tbody tr.locked input { background: #FEF2F2; }
+  .slot-table input[type="number"] {
+    width: 90px; padding: 6px 8px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13px; font-weight: 600;
+  }
+  .slot-table .slot-usage {
+    font-size: 11px; color: var(--muted);
+  }
+  .slot-table .slot-usage.has { color: #9A3412; font-weight: 700; }
+
+  /* ─── Dashboard date filter ───────────────────────── */
+  .home-date-filter {
+    background: #fff; border: 1px solid var(--border-soft);
+    border-radius: 14px; padding: 10px 14px; margin-bottom: 14px;
+  }
+  .filter-day-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .filter-day-title { font-weight: 700; font-size: 13px; color: var(--text); }
+  .filter-day-toggle-all {
+    background: none; border: none; cursor: pointer;
+    font-size: 11px; color: var(--brand-red, #FF7A6D); font-weight: 700;
+  }
+  .filter-day-chips {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .filter-day-chip {
+    display: inline-flex; flex-direction: column; align-items: center;
+    padding: 6px 10px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border-soft); background: #fff; min-width: 44px;
+    transition: transform 0.08s ease;
+  }
+  .filter-day-chip:hover { transform: translateY(-1px); }
+  .filter-day-chip.on { background: #DCFCE7; border-color: #16A34A; }
+  .filter-day-chip.off { opacity: 0.5; }
+  .filter-day-chip .fd-num { font-weight: 800; font-size: 14px; }
+  .filter-day-chip .fd-mon { font-size: 10px; color: var(--muted); }
+
   /* ─── Payment settings ─────────────────────────────────── */
   .settings-card {
     background: #fff;
@@ -1095,9 +1210,11 @@
       <!-- ─── Home view: day grid (default landing) ────── -->
       <div id="view-home">
         <div class="page-title">ภาพรวมการจอง</div>
-        <div class="page-sub">เทศกาลทุเรียน 15-24 พฤษภาคม 2569 · 199 บาท/รอบ · กดเลือกวันเพื่อดูรายละเอียด</div>
+        <div class="page-sub">กดเลือกวันเพื่อดูรายละเอียด</div>
 
         <div id="home-progress-wrap" class="home-progress-wrap"></div>
+
+        <div id="home-date-filter" class="home-date-filter"></div>
 
         <div class="search-bar">
           <span class="search-icon">🔍</span>
@@ -1216,27 +1333,74 @@
         </div>
 
         <div class="settings-card">
-          <div class="settings-section-title">วันที่เปิดให้จอง</div>
-          <div class="settings-section-sub">เว็บจะเปิดอัตโนมัติเมื่อถึง "วันเริ่ม" และปิดอัตโนมัติหลัง "วันสุดท้าย" (ในโหมดอัตโนมัติ)</div>
-          <div class="field-row">
-            <div class="field" style="flex: 1; min-width: 160px;">
-              <label for="site-start-date">วันเริ่ม</label>
-              <input type="date" id="site-start-date" />
-            </div>
-            <div class="field" style="flex: 1; min-width: 160px;">
-              <label for="site-end-date">วันสุดท้าย</label>
-              <input type="date" id="site-end-date" />
-            </div>
+          <div class="settings-section-title">ปฏิทินวันเปิดให้จอง</div>
+          <div class="settings-section-sub">กดเลือกวันบนปฏิทินเพื่อเปิด/ปิดวัน · กดวันที่เปิดอยู่อีกครั้งเพื่อแก้ไขรอบและราคา</div>
+          <div class="calendar-toolbar">
+            <button type="button" class="btn btn-ghost" id="cal-prev">‹</button>
+            <div class="cal-month-label" id="cal-month-label">—</div>
+            <button type="button" class="btn btn-ghost" id="cal-next">›</button>
+            <button type="button" class="btn btn-info" id="cal-today" style="margin-left:auto; padding:8px 14px;">วันนี้</button>
           </div>
-          <div class="field">
-            <label>วันที่จะเปิดให้จอง <span id="site-dates-count" style="color:var(--muted); font-weight:500;"></span></label>
-            <div id="site-dates-preview" class="dates-preview"></div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+          <div class="calendar-legend">
+            <span><span class="legend-dot dot-enabled"></span> เปิดและให้ลูกค้าเห็น</span>
+            <span><span class="legend-dot dot-enabled-private"></span> เปิด (แต่ซ่อนจากหน้าจอง)</span>
+            <span><span class="legend-dot dot-disabled"></span> ปิด</span>
           </div>
         </div>
 
-        <div style="display:flex; gap:8px; margin-top:6px; align-items:center;">
-          <button class="btn btn-primary" id="site-save-btn" style="width:auto; padding:14px 28px;">💾 บันทึกการตั้งค่า</button>
-          <span id="site-save-status" style="font-size:13px; color:var(--accent); display:none;">✓ บันทึกแล้ว</span>
+        <div class="settings-card" id="day-editor" style="display:none;">
+          <div class="settings-section-title" id="day-editor-title">แก้ไขวัน</div>
+          <div class="settings-section-sub" id="day-editor-sub"></div>
+
+          <div class="field-row" style="margin-top:12px; align-items:center;">
+            <label class="toggle-switch" title="แสดงในหน้าจองลูกค้า">
+              <input type="checkbox" id="day-public-toggle" />
+              <span class="toggle-slider"></span>
+            </label>
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:13px;">เปิดให้จองที่หน้าจอง (public)</div>
+              <div style="font-size:11px; color:var(--muted);">ปิดเพื่อเตรียมรอบไว้ก่อนแต่ยังไม่อยากให้ลูกค้าเห็น</div>
+            </div>
+          </div>
+
+          <div class="day-editor-quick">
+            <div class="quick-row">
+              <span class="quick-label">ตั้งราคาทุกรอบ:</span>
+              <input type="number" id="day-bulk-price" min="0" max="100000" step="1" style="width:100px;" />
+              <button type="button" class="btn btn-ghost" id="day-bulk-price-apply">Apply</button>
+            </div>
+            <div class="quick-row">
+              <span class="quick-label">ตั้งความจุทุกรอบ:</span>
+              <input type="number" id="day-bulk-cap" min="1" max="100000" step="1" style="width:100px;" />
+              <button type="button" class="btn btn-ghost" id="day-bulk-cap-apply">Apply</button>
+            </div>
+            <div class="quick-row">
+              <button type="button" class="btn btn-ghost" id="day-default-slots">↻ ใช้ค่าเริ่มต้น 08:00-19:00</button>
+            </div>
+          </div>
+
+          <div class="slot-table-wrap">
+            <table class="slot-table">
+              <thead>
+                <tr>
+                  <th style="width:50px;">เปิด</th>
+                  <th>รอบ</th>
+                  <th>ความจุ (คน/รอบ)</th>
+                  <th>ราคา/คน (บาท)</th>
+                  <th>การใช้งาน</th>
+                </tr>
+              </thead>
+              <tbody id="day-slot-tbody"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="day-save-btn" style="padding:12px 22px;">💾 บันทึก</button>
+            <button class="btn btn-danger" id="day-delete-btn" style="padding:12px 22px;">🗑 ลบวันนี้ออก</button>
+            <button class="btn btn-ghost" id="day-cancel-btn" style="padding:12px 22px;">ยกเลิก</button>
+            <span id="day-save-status" style="font-size:13px; color:var(--accent); align-self:center; display:none;">✓ บันทึกแล้ว</span>
+          </div>
         </div>
 
         <!-- ─── Admin account ───────────────────────────────── -->
@@ -1461,6 +1625,10 @@
 const TH_MONTH_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_MONTH_LONG  = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const TH_DAY_SHORT   = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const POSSIBLE_TIME_SLOTS = [
+  '06:00','07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00',
+  '15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00',
+];
 
 const STATUS_LABEL = {
   pending:   'รอชำระ',
@@ -1542,6 +1710,7 @@ $('logout-btn').onclick = async () => {
 async function bootApp() {
   switchTopView('home');
   await Promise.all([loadOverview(), loadBannerStatus()]);
+  renderDashboardFilter();
   renderHomeDays();
   await loadBookings();
 }
@@ -1572,6 +1741,7 @@ document.querySelectorAll('.nav-link').forEach(btn => {
     if (target === 'home') {
       state.selectedDate = null;
       state.selectedTime = null;
+      renderDashboardFilter();
       renderHomeDays();
     }
     if (target === 'banner')  loadBannerStatus();
@@ -1586,15 +1756,82 @@ document.querySelectorAll('.nav-link').forEach(btn => {
   };
 });
 
+// ─── Dashboard date filter (persists in localStorage) ─────
+const DASHBOARD_FILTER_KEY = 'dashboard_date_filter';
+function loadDashboardFilter() {
+  try {
+    const raw = localStorage.getItem(DASHBOARD_FILTER_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v : null;
+  } catch { return null; }
+}
+function saveDashboardFilter(arr) {
+  try { localStorage.setItem(DASHBOARD_FILTER_KEY, JSON.stringify(arr)); } catch {}
+}
+// Returns the set of currently-selected dates. If nothing was ever persisted
+// (or every saved date is no longer enabled), default to "all enabled".
+function selectedDashboardDates() {
+  const all = (state.overview?.dates || []);
+  const saved = loadDashboardFilter();
+  if (!saved) return new Set(all);
+  const intersect = saved.filter(d => all.includes(d));
+  return intersect.length ? new Set(intersect) : new Set(all);
+}
+
+function renderDashboardFilter() {
+  const wrap = $('home-date-filter');
+  if (!wrap || !state.overview) return;
+  const all = state.overview.dates || [];
+  if (!all.length) { wrap.innerHTML = ''; return; }
+  const sel = selectedDashboardDates();
+  const allSelected = all.every(d => sel.has(d));
+  const chips = all.map(d => {
+    const dt = new Date(d + 'T00:00:00');
+    const cls = 'filter-day-chip' + (sel.has(d) ? ' on' : ' off');
+    return `<button type="button" class="${cls}" data-date="${d}">
+      <span class="fd-num">${dt.getDate()}</span>
+      <span class="fd-mon">${TH_MONTH_SHORT[dt.getMonth()]}</span>
+    </button>`;
+  }).join('');
+  wrap.innerHTML = `
+    <div class="filter-day-head">
+      <span class="filter-day-title">กรองวัน</span>
+      <button type="button" class="filter-day-toggle-all" id="filter-day-toggle-all">
+        ${allSelected ? '✕ ล้างเลือก' : '✓ เลือกทั้งหมด'}
+      </button>
+    </div>
+    <div class="filter-day-chips">${chips}</div>
+  `;
+  wrap.querySelectorAll('.filter-day-chip').forEach(b => {
+    b.onclick = () => {
+      const d = b.dataset.date;
+      const cur = selectedDashboardDates();
+      if (cur.has(d)) cur.delete(d); else cur.add(d);
+      saveDashboardFilter([...cur]);
+      renderDashboardFilter();
+      renderHomeDays();
+      renderHomeProgress();
+    };
+  });
+  $('filter-day-toggle-all').onclick = () => {
+    saveDashboardFilter(allSelected ? [] : all);
+    renderDashboardFilter();
+    renderHomeDays();
+    renderHomeProgress();
+  };
+}
+
 // ─── Home grid: one card per booking date ─────────────────
 function renderHomeDays() {
   const root = $('home-days');
   root.innerHTML = '';
-  const slotCount = state.overview.slots.length;
-  for (const date of state.overview.dates) {
+  const sel = selectedDashboardDates();
+  for (const date of (state.overview.dates || [])) {
+    if (!sel.has(date)) continue;
     const d = new Date(date + 'T00:00:00');
     const agg = dayAggregate(date);
-    const dayCap = dayCapacity(date) * slotCount;
+    const dayCap = dayTotalCapacity(date);
     const pct = dayCap ? Math.min(100, (agg.total / dayCap) * 100) : 0;
     const card = document.createElement('div');
     card.className = 'home-day-card' + (agg.total === 0 ? ' empty' : '');
@@ -1648,12 +1885,16 @@ function renderHomeDays() {
 function renderHomeProgress() {
   const wrap = $('home-progress-wrap');
   if (!wrap || !state.overview) return;
-  const { dates, slots, matrix } = state.overview;
+  const sel = selectedDashboardDates();
+  const { dates, matrix } = state.overview;
   let totalTickets = 0, soldTickets = 0;
-  for (const date of dates) {
-    totalTickets += dayCapacity(date) * slots.length;
-    for (const t of slots) {
-      soldTickets += matrix[date][t].verified_people || 0;
+  for (const date of (dates || [])) {
+    if (!sel.has(date)) continue;
+    const m = matrix[date]; if (!m) continue;
+    for (const t of (m.slots || [])) {
+      const c = m.cells[t]; if (!c) continue;
+      totalTickets += c.capacity || 0;
+      soldTickets += c.verified_people || 0;
     }
   }
   const pct = totalTickets ? Math.min(100, (soldTickets / totalTickets) * 100) : 0;
@@ -1669,64 +1910,21 @@ function renderHomeProgress() {
   `;
 }
 
-// Per-day capacity editor shown on the dashboard (drilldown) header
-function renderDayCapacityControl(date) {
-  const box = $('day-capacity-control');
-  if (!box) return;
-  const cap = dayCapacity(date);
-  // Floor = busiest slot's booked headcount that day (can't reduce below it)
-  let floor = 0;
-  const m = state.overview.matrix[date];
-  for (const t of state.overview.slots) {
-    if (m[t].total_people > floor) floor = m[t].total_people;
-  }
-  box.innerHTML = `
-    <span class="dc-label">จำนวนคนต่อรอบ (วันนี้):</span>
-    <div class="dc-stepper">
-      <button type="button" class="dc-btn" id="dc-minus">−</button>
-      <input type="number" class="dc-input" id="dc-input" value="${cap}" min="${Math.max(1, floor)}" />
-      <button type="button" class="dc-btn" id="dc-plus">+</button>
-    </div>
-    <button class="btn btn-accent" id="dc-save" style="padding:8px 16px;">บันทึก</button>
-    <span class="dc-hint">รอบที่จองเยอะสุดวันนี้: ${floor} คน · ลดได้ต่ำสุด ${Math.max(1, floor)}</span>
-  `;
-  const input = $('dc-input');
-  $('dc-minus').onclick = () => { input.value = Math.max(Math.max(1, floor), (Number(input.value) || 0) - 10); };
-  $('dc-plus').onclick  = () => { input.value = (Number(input.value) || 0) + 10; };
-  $('dc-save').onclick = async () => {
-    const next = Number(input.value);
-    if (!Number.isInteger(next) || next < 1) { alert('กรุณากรอกจำนวนเต็มบวก'); return; }
-    if (next === cap) { alert('จำนวนเท่าเดิม ไม่มีการเปลี่ยนแปลง'); return; }
-    if (next < floor) { alert(`ลดไม่ได้ — รอบที่จองเยอะสุดวันนี้มี ${floor} คนแล้ว`); return; }
-    const verb = next > cap ? 'เพิ่ม' : 'ลด';
-    if (!confirm(`ยืนยัน${verb}จำนวนคนต่อรอบของ ${fmtDateLong(date)}\n\nจาก ${cap} → ${next} คน/รอบ\nมีผลกับทุกรอบของวันนี้ และหน้าจองของลูกค้าทันที`)) return;
-    const btn = $('dc-save');
-    btn.disabled = true; btn.textContent = '⏳';
-    try {
-      const r = await fetchJson('POST', '/api/admin/day-capacity', { date, capacity: next });
-      if (r.ok) {
-        await loadOverview();
-        renderDayCapacityControl(date);
-        renderDayStatsBanner(date);
-        renderTimes();
-        alert(`✓ บันทึกแล้ว — ${fmtDateLong(date)} = ${next} คน/รอบ`);
-      } else {
-        alert(r.message || 'บันทึกไม่สำเร็จ');
-      }
-    } catch { alert('เกิดข้อผิดพลาด'); }
-    finally { btn.disabled = false; btn.textContent = 'บันทึก'; }
-  };
-}
+// Per-day capacity editing moved to the site-settings view; the dashboard
+// drilldown is now read-only. The old #day-capacity-control container is
+// kept but rendered empty (the element still exists in the DOM).
 
 // ─── Report view: download names (CSV) + slips (ZIP) ───────
 async function loadReportView() {
   const root = $('report-list');
   if (!state.overview) { root.innerHTML = '<div style="padding:12px;color:var(--muted);">ยังไม่มีข้อมูล</div>'; return; }
-  const { dates, slots, matrix } = state.overview;
-  root.innerHTML = dates.map(date => {
+  const { dates, matrix } = state.overview;
+  root.innerHTML = (dates || []).map(date => {
     const agg = dayAggregate(date);
-    const slotRows = slots.map(t => {
-      const m = matrix[date][t];
+    const dayM = matrix[date] || {};
+    const slotList = dayM.slots || [];
+    const slotRows = slotList.map(t => {
+      const m = dayM.cells[t]; if (!m) return '';
       const has = m.total_people > 0;
       return `
         <div class="report-slot-row${has ? '' : ' empty'}">
@@ -1850,8 +2048,8 @@ function drillIntoDay(date) {
   state.selectedDate = date;
   state.selectedTime = null;
   $('dashboard-title').textContent = fmtDateTitle(date);
-  $('dashboard-sub').textContent = `${state.overview.slots.length} รอบ · กดเลือกรอบเพื่อดูรายชื่อ`;
-  renderDayCapacityControl(date);
+  $('dashboard-sub').textContent = `${daySlots(date).length} รอบ · กดเลือกรอบเพื่อดูรายชื่อ`;
+  $('day-capacity-control').innerHTML = ''; // editing now lives in site-settings
   renderDayStatsBanner(date);
   switchTopView('dashboard');
   renderTimes();
@@ -1888,6 +2086,7 @@ $('back-to-home').onclick = () => {
   state.selectedDate = null;
   state.selectedTime = null;
   switchTopView('home');
+  renderDashboardFilter();
   renderHomeDays();
 };
 
@@ -2072,22 +2271,40 @@ $('payment-remove-btn').onclick = async () => {
   await loadPaymentSettings();
 };
 
-// ─── Site settings (date range + open/closed toggle) ──────
+// ─── Site settings (open/closed toggle) + days calendar editor ──
 const TH_MONTH_LONG_FOR_SITE = TH_MONTH_LONG; // alias for clarity
 let siteSettingsCache = null;
+const daysAdminState = {
+  data: null,           // { default_price, default_capacity, possible_times, default_times, days: {...} }
+  month: null,          // {year, month} of calendar viewport
+  editing: null,        // date string currently being edited
+  draft: null,          // { enabled, public, slots: [{time,capacity,price}] } working copy
+};
 
 async function loadSiteSettings() {
   try {
-    const data = await api('GET', '/api/admin/site-settings');
+    const [data, daysData] = await Promise.all([
+      api('GET', '/api/admin/site-settings'),
+      api('GET', '/api/admin/booking-days'),
+    ]);
     siteSettingsCache = data;
-    $('site-start-date').value = data.booking_start_date;
-    $('site-end-date').value   = data.booking_end_date;
+    daysAdminState.data = daysData;
     renderSiteState(data);
-    renderSiteDatesPreview(data.booking_dates);
-    $('site-save-status').style.display = 'none';
+    // Pick the initial calendar month: month of earliest enabled date, or today
+    const dates = Object.keys(daysData.days || {}).sort();
+    const focusDate = dates[0] || todayISO();
+    const fd = new Date(focusDate + 'T00:00:00');
+    daysAdminState.month = { year: fd.getFullYear(), month: fd.getMonth() };
+    renderBookingCalendar();
+    closeDayEditor();
   } catch {
     alert('โหลดการตั้งค่าเว็บไซต์ไม่สำเร็จ');
   }
+}
+
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function renderSiteState(data) {
@@ -2103,9 +2320,11 @@ function renderSiteState(data) {
   let showReset = false;
   let showOverride = false;
   if (data.manual_mode === 'auto') {
-    if (data.state === 'closed-pre') hint = `ตั้งค่าอัตโนมัติ — เปิด ${fmtDateLongTH(data.booking_start_date)}`;
-    else if (data.state === 'open')   hint = `ตั้งค่าอัตโนมัติ — เปิดในช่วง ${fmtDateLongTH(data.booking_start_date)} – ${fmtDateLongTH(data.booking_end_date)}`;
-    else if (data.state === 'closed-post') hint = `ตั้งค่าอัตโนมัติ — ปิดแล้ว (พ้นวันสุดท้าย ${fmtDateLongTH(data.booking_end_date)})`;
+    if (data.state === 'closed-pre') hint = data.booking_start_date
+      ? `ตั้งค่าอัตโนมัติ — วันเปิดที่เร็วที่สุด ${fmtDateLongTH(data.booking_start_date)}`
+      : 'ตั้งค่าอัตโนมัติ — ยังไม่ได้ตั้งวันเปิดให้จอง';
+    else if (data.state === 'open')   hint = `ตั้งค่าอัตโนมัติ — วันนี้อยู่ในรายการวันที่เปิด`;
+    else if (data.state === 'closed-post') hint = `ตั้งค่าอัตโนมัติ — ปิดแล้ว (เลยวันสุดท้าย ${fmtDateLongTH(data.booking_end_date)})`;
   } else if (data.manual_mode === 'open')   { hint = 'บังคับเปิด (override จากผู้ดูแล)'; showOverride = true; showReset = true; }
   else if (data.manual_mode === 'closed') { hint = 'บังคับปิด (override จากผู้ดูแล)'; showOverride = true; showReset = true; }
   $('site-mode-hint').textContent = hint;
@@ -2121,19 +2340,6 @@ function renderSiteState(data) {
   $('site-state-text').textContent = stateMsg;
 }
 
-function renderSiteDatesPreview(dates) {
-  const root = $('site-dates-preview');
-  $('site-dates-count').textContent = dates && dates.length ? `(${dates.length} วัน)` : '';
-  if (!dates || !dates.length) {
-    root.innerHTML = `<span class="dates-preview-empty">⚠️ ช่วงวันไม่ถูกต้อง — กรุณาตรวจสอบ</span>`;
-    return;
-  }
-  root.innerHTML = dates.map(d => {
-    const dt = new Date(d + 'T00:00:00');
-    return `<span class="chip">${dt.getDate()} ${TH_MONTH_LONG_FOR_SITE[dt.getMonth()].slice(0,3)}</span>`;
-  }).join('');
-}
-
 function fmtDateLongTH(iso) {
   if (!iso) return '';
   const d = new Date(iso + 'T00:00:00');
@@ -2143,44 +2349,288 @@ function fmtDateLongTH(iso) {
 // Toggle click — flip between manual_open and manual_closed
 $('site-toggle').onchange = async (e) => {
   const wantOpen = e.target.checked;
-  await saveSiteSettings({ manual_mode: wantOpen ? 'open' : 'closed' });
+  await saveSiteManualMode(wantOpen ? 'open' : 'closed');
 };
 
 $('site-reset-auto').onclick = async () => {
-  await saveSiteSettings({ manual_mode: 'auto' });
+  await saveSiteManualMode('auto');
 };
 
-$('site-save-btn').onclick = async () => {
-  await saveSiteSettings({
-    booking_start_date: $('site-start-date').value,
-    booking_end_date:   $('site-end-date').value,
-  });
-};
-
-async function saveSiteSettings(patch) {
-  const btn = $('site-save-btn');
-  if (btn) { btn.disabled = true; }
+async function saveSiteManualMode(mode) {
   try {
-    const data = await fetchJson('POST', '/api/admin/site-settings', patch);
+    const data = await fetchJson('POST', '/api/admin/site-settings', { manual_mode: mode });
     if (data.error) {
-      const fields = data.fields || {};
-      const msg = Object.values(fields).join('\n') || data.message || 'บันทึกไม่สำเร็จ';
-      alert(msg);
+      alert(data.message || 'บันทึกไม่สำเร็จ');
       return;
     }
     siteSettingsCache = data;
-    $('site-start-date').value = data.booking_start_date;
-    $('site-end-date').value   = data.booking_end_date;
     renderSiteState(data);
-    renderSiteDatesPreview(data.booking_dates);
-    $('site-save-status').style.display = 'inline';
-    setTimeout(() => $('site-save-status').style.display = 'none', 2000);
+  } catch {
+    alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+  }
+}
+
+// ─── Booking calendar widget + slot editor ─────────────────
+function renderBookingCalendar() {
+  const root = $('calendar-grid');
+  if (!root) return;
+  const { year, month } = daysAdminState.month;
+  $('cal-month-label').textContent = `${TH_MONTH_LONG[month]} ${year + 543}`;
+
+  // Day-of-week headers (start Sun)
+  const heads = ['อา','จ','อ','พ','พฤ','ศ','ส'].map(s =>
+    `<div class="cal-cell-head">${s}</div>`).join('');
+
+  // Lay out calendar starting on Sunday of the week containing day 1
+  const firstOfMonth = new Date(year, month, 1);
+  const firstDow = firstOfMonth.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = todayISO();
+  const days = daysAdminState.data?.days || {};
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push(`<div class="cal-cell muted"></div>`);
+  for (let dnum = 1; dnum <= daysInMonth; dnum++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(dnum).padStart(2, '0')}`;
+    const day = days[iso];
+    let cls = 'cal-cell';
+    if (day?.enabled && day?.public)  cls += ' enabled-public';
+    else if (day?.enabled)            cls += ' enabled-private';
+    else                              cls += ' disabled-day';
+    if (iso === today)                cls += ' today';
+    if (iso === daysAdminState.editing) cls += ' editing';
+    const slotCount = day?.enabled ? (day.slots?.length || 0) : 0;
+    const meta = day?.enabled
+      ? `${slotCount} รอบ`
+      : 'ปิด';
+    cells.push(`
+      <div class="${cls}" data-date="${iso}">
+        <div class="cal-num">${dnum}</div>
+        <div class="cal-meta">${meta}</div>
+      </div>
+    `);
+  }
+  root.innerHTML = heads + cells.join('');
+  root.querySelectorAll('.cal-cell[data-date]').forEach(c => {
+    c.onclick = () => openDayEditor(c.dataset.date);
+  });
+}
+
+$('cal-prev').onclick = () => {
+  const m = daysAdminState.month;
+  m.month -= 1;
+  if (m.month < 0) { m.month = 11; m.year -= 1; }
+  renderBookingCalendar();
+};
+$('cal-next').onclick = () => {
+  const m = daysAdminState.month;
+  m.month += 1;
+  if (m.month > 11) { m.month = 0; m.year += 1; }
+  renderBookingCalendar();
+};
+$('cal-today').onclick = () => {
+  const d = new Date();
+  daysAdminState.month = { year: d.getFullYear(), month: d.getMonth() };
+  renderBookingCalendar();
+};
+
+function openDayEditor(date) {
+  daysAdminState.editing = date;
+  const days = daysAdminState.data?.days || {};
+  const existing = days[date];
+  const { default_capacity, default_price, possible_times, default_times } = daysAdminState.data || {};
+
+  // Working copy: merge possible times with existing (if any)
+  const existingByTime = new Map((existing?.slots || []).map(s => [s.time, s]));
+  const slots = (possible_times || POSSIBLE_TIME_SLOTS).map(t => {
+    const e = existingByTime.get(t);
+    if (e) return { time: t, capacity: e.capacity, price: Number(e.price), active: true };
+    // Inactive default: prefill with defaults so toggling on is one click
+    return { time: t, capacity: default_capacity || 100, price: default_price || 199, active: false };
+  });
+  // If brand-new day: default the 08:00-19:00 set to active
+  if (!existing) {
+    const defSet = new Set(default_times || []);
+    for (const s of slots) if (defSet.has(s.time)) s.active = true;
+  }
+  daysAdminState.draft = {
+    enabled: existing ? !!existing.enabled : true,
+    public:  existing ? !!existing.public  : true,
+    slots,
+    usage: (existing?.max_slot_usage_per_slot) || {},
+    isNew: !existing,
+  };
+  $('day-editor').style.display = 'block';
+  $('day-editor-title').textContent = `แก้ไขวัน: ${fmtDateLong(date)}`;
+  $('day-editor-sub').textContent = existing
+    ? (existing.has_active_bookings ? 'มีการจองอยู่ในวันนี้ — ลด/ลบรอบบางอย่างจะถูกบล็อก' : 'ยังไม่มีการจอง — แก้ไขได้อิสระ')
+    : 'วันใหม่ — ค่าเริ่มต้น 08:00-19:00';
+  $('day-public-toggle').checked = daysAdminState.draft.public;
+  renderDaySlotTable();
+  renderBookingCalendar();
+  $('day-editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function closeDayEditor() {
+  daysAdminState.editing = null;
+  daysAdminState.draft = null;
+  $('day-editor').style.display = 'none';
+  $('day-save-status').style.display = 'none';
+  renderBookingCalendar();
+}
+
+function renderDaySlotTable() {
+  const tbody = $('day-slot-tbody');
+  if (!tbody) return;
+  const draft = daysAdminState.draft;
+  if (!draft) { tbody.innerHTML = ''; return; }
+  tbody.innerHTML = draft.slots.map(s => {
+    const usage = draft.usage[s.time] || 0;
+    const trCls = (s.active ? '' : 'off') + (usage > 0 ? ' locked' : '');
+    const usageBadge = usage > 0
+      ? `<span class="slot-usage has">มี ${usage} คนจองอยู่</span>`
+      : `<span class="slot-usage">ว่าง</span>`;
+    return `
+      <tr class="${trCls}" data-time="${s.time}">
+        <td><input type="checkbox" data-slot-active${s.active ? ' checked' : ''} ${usage > 0 ? 'disabled' : ''} /></td>
+        <td><b>${s.time}</b></td>
+        <td><input type="number" data-slot-cap min="${Math.max(1, usage)}" max="100000" value="${s.capacity}" /></td>
+        <td><input type="number" data-slot-price min="0" max="100000" value="${s.price}" /></td>
+        <td>${usageBadge}</td>
+      </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('tr[data-time]').forEach(tr => {
+    const time = tr.dataset.time;
+    const slot = draft.slots.find(s => s.time === time);
+    tr.querySelector('[data-slot-active]').onchange = (e) => {
+      slot.active = e.target.checked;
+      tr.classList.toggle('off', !slot.active);
+    };
+    tr.querySelector('[data-slot-cap]').oninput = (e) => {
+      const v = Number(e.target.value);
+      if (Number.isFinite(v)) slot.capacity = v;
+    };
+    tr.querySelector('[data-slot-price]').oninput = (e) => {
+      const v = Number(e.target.value);
+      if (Number.isFinite(v)) slot.price = v;
+    };
+  });
+}
+
+$('day-public-toggle').onchange = (e) => {
+  if (daysAdminState.draft) daysAdminState.draft.public = e.target.checked;
+};
+
+$('day-bulk-price-apply').onclick = () => {
+  if (!daysAdminState.draft) return;
+  const v = Number($('day-bulk-price').value);
+  if (!Number.isFinite(v) || v < 0) { alert('ราคาต้องเป็นจำนวน ≥ 0'); return; }
+  for (const s of daysAdminState.draft.slots) s.price = v;
+  renderDaySlotTable();
+};
+$('day-bulk-cap-apply').onclick = () => {
+  if (!daysAdminState.draft) return;
+  const v = Number($('day-bulk-cap').value);
+  if (!Number.isInteger(v) || v < 1) { alert('ความจุต้องเป็นจำนวนเต็มบวก'); return; }
+  for (const s of daysAdminState.draft.slots) s.capacity = v;
+  renderDaySlotTable();
+};
+$('day-default-slots').onclick = () => {
+  if (!daysAdminState.draft) return;
+  const { default_times, default_capacity, default_price } = daysAdminState.data || {};
+  const set = new Set(default_times || []);
+  for (const s of daysAdminState.draft.slots) {
+    const usage = daysAdminState.draft.usage[s.time] || 0;
+    if (usage > 0) continue; // can't deactivate slots that have bookings
+    s.active = set.has(s.time);
+    if (s.active) {
+      s.capacity = default_capacity || 100;
+      s.price = default_price || 199;
+    }
+  }
+  renderDaySlotTable();
+};
+
+$('day-cancel-btn').onclick = () => closeDayEditor();
+
+$('day-save-btn').onclick = async () => {
+  const date = daysAdminState.editing;
+  const draft = daysAdminState.draft;
+  if (!date || !draft) return;
+  const activeSlots = draft.slots
+    .filter(s => s.active)
+    .map(s => ({ time: s.time, capacity: Number(s.capacity), price: Number(s.price) }));
+  if (!activeSlots.length) {
+    alert('กรุณาเปิดอย่างน้อย 1 รอบ');
+    return;
+  }
+  // Validate values
+  for (const s of activeSlots) {
+    if (!Number.isInteger(s.capacity) || s.capacity < 1) { alert(`รอบ ${s.time}: ความจุต้องเป็นจำนวนเต็มบวก`); return; }
+    if (!Number.isFinite(s.price) || s.price < 0) { alert(`รอบ ${s.time}: ราคาต้อง ≥ 0`); return; }
+  }
+  const btn = $('day-save-btn');
+  btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...';
+  try {
+    const r = await fetchJson('POST', `/api/admin/booking-days/${encodeURIComponent(date)}`, {
+      enabled: true,
+      public: !!draft.public,
+      slots: activeSlots,
+    });
+    if (r.ok) {
+      // Refresh everything
+      const [days] = await Promise.all([
+        api('GET', '/api/admin/booking-days'),
+        loadOverview(),
+      ]);
+      daysAdminState.data = days;
+      renderBookingCalendar();
+      openDayEditor(date); // refresh editor with new usage data
+      $('day-save-status').style.display = 'inline';
+      setTimeout(() => $('day-save-status').style.display = 'none', 2000);
+      // Re-render dashboard pieces that depend on enabled dates
+      renderDashboardFilter();
+      renderHomeDays();
+      renderHomeProgress();
+    } else {
+      alert(r.message || 'บันทึกไม่สำเร็จ');
+    }
   } catch {
     alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
   } finally {
-    if (btn) btn.disabled = false;
+    btn.disabled = false; btn.textContent = '💾 บันทึก';
   }
-}
+};
+
+$('day-delete-btn').onclick = async () => {
+  const date = daysAdminState.editing;
+  if (!date) return;
+  if (!confirm(`ลบวัน ${fmtDateLong(date)} ออกจากระบบ?\n\n(ใช้ได้เฉพาะวันที่ยังไม่มีการจอง)`)) return;
+  const btn = $('day-delete-btn');
+  btn.disabled = true;
+  try {
+    const r = await fetchJson('POST', `/api/admin/booking-days/${encodeURIComponent(date)}`, { enabled: false });
+    if (r.ok) {
+      // After server "enabled=false" succeeds we also delete the entry
+      await api('DELETE', `/api/admin/booking-days/${encodeURIComponent(date)}`);
+      daysAdminState.data = await api('GET', '/api/admin/booking-days');
+      await loadOverview();
+      closeDayEditor();
+      renderBookingCalendar();
+      renderDashboardFilter();
+      renderHomeDays();
+      renderHomeProgress();
+    } else {
+      alert(r.message || 'ลบไม่สำเร็จ');
+    }
+  } catch {
+    alert('เกิดข้อผิดพลาด');
+  } finally {
+    btn.disabled = false;
+  }
+};
+
 
 // ─── Admin account: view + change password + reset ─────────
 async function loadAdminAccount() {
@@ -2487,6 +2937,7 @@ const LOG_ACTION_LABEL = {
   admin_password_change: '🔑 เปลี่ยนรหัส admin',
   admin_password_reset:  '↩️ คืนค่ารหัสจาก env',
   auto_cancel_expired:   '⌛ ยกเลิกอัตโนมัติ (หมดเวลา)',
+  booking_day_change:    '📅 เปลี่ยนการตั้งค่าวัน/รอบ',
 };
 
 async function loadSystemLog() {
@@ -2518,6 +2969,11 @@ async function loadSystemLog() {
         detail = 'คืนค่าจาก Railway env';
       } else if (e.action === 'auto_cancel_expired') {
         detail = `${e.details?.count ?? '?'} รายการ (เกิน ${e.details?.grace_minutes ?? 60} นาที)`;
+      } else if (e.action === 'booking_day_change') {
+        const d = e.details?.date || '?';
+        if (!e.details?.after) detail = `→ ลบวัน ${d}`;
+        else if (!e.details?.before) detail = `→ เพิ่มวัน ${d}`;
+        else detail = `→ แก้ไขวัน ${d}`;
       }
       return `
         <div class="log-entry action-${escapeHtml(e.action)}">
@@ -2573,27 +3029,61 @@ async function loadOverview() {
   state.overview = data;
 }
 
-// Per-day slot capacity (server sends it on every matrix cell)
+// Per-day slot capacity — returns the first slot's capacity, or the default
 function dayCapacity(date) {
   const m = state.overview && state.overview.matrix && state.overview.matrix[date];
-  if (!m) return state.overview ? state.overview.capacity : 100;
-  const firstSlot = state.overview.slots[0];
-  return (m[firstSlot] && m[firstSlot].capacity) || state.overview.capacity;
+  if (!m || !m.slots || !m.slots.length) return state.overview ? state.overview.default_capacity : 100;
+  const first = m.slots[0];
+  return (m.cells[first] && m.cells[first].capacity) || (state.overview.default_capacity || 100);
+}
+
+// Per-day slot list (the times configured by admin for this day)
+function daySlots(date) {
+  const m = state.overview && state.overview.matrix && state.overview.matrix[date];
+  return (m && Array.isArray(m.slots)) ? m.slots : [];
+}
+
+// Per-slot price (from overview matrix), falling back to default
+function slotPrice(date, time) {
+  const m = state.overview && state.overview.matrix && state.overview.matrix[date];
+  if (m && m.cells && m.cells[time] && m.cells[time].price != null) return m.cells[time].price;
+  return state.overview ? (state.overview.default_price || 199) : 199;
+}
+// Resolves a booking's price-per-person: total_amount/num_people if present,
+// else the current slot price from overview, else default.
+function bookingPricePerPerson(b) {
+  if (b.total_amount && b.num_people) return Math.round(b.total_amount / b.num_people);
+  return slotPrice(b.booking_date, b.time_slot);
+}
+function bookingExpectedTotal(b) {
+  if (b.total_amount != null) return b.total_amount;
+  return Math.round(bookingPricePerPerson(b) * (b.num_people || 0));
+}
+
+// Total capacity over all slots of a day (used by progress bars)
+function dayTotalCapacity(date) {
+  const m = state.overview && state.overview.matrix && state.overview.matrix[date];
+  if (!m || !m.cells) return 0;
+  let n = 0;
+  for (const t of (m.slots || [])) n += (m.cells[t]?.capacity || 0);
+  return n;
 }
 
 function dayAggregate(date) {
-  const { slots, matrix } = state.overview;
+  const m = state.overview && state.overview.matrix && state.overview.matrix[date];
   let totalPeople = 0, paidPeople = 0, unpaidPeople = 0;
   let totalBookings = 0, unpaidBookings = 0;
   let pendingReviewCount = 0;
-  for (const t of slots) {
-    const m = matrix[date][t];
-    totalPeople        += m.total_people;
-    paidPeople         += m.verified_people + m.pending_review_people; // ส่งสลิปแล้ว = ถือว่าจ่ายแล้ว
-    unpaidPeople       += m.unpaid_people;
-    totalBookings      += m.bookings_count;
-    unpaidBookings     += m.unpaid_count;
-    pendingReviewCount += m.pending_review_count;
+  if (m) {
+    for (const t of (m.slots || [])) {
+      const c = m.cells[t]; if (!c) continue;
+      totalPeople        += c.total_people;
+      paidPeople         += c.verified_people + c.pending_review_people; // ส่งสลิปแล้ว = ถือว่าจ่ายแล้ว
+      unpaidPeople       += c.unpaid_people;
+      totalBookings      += c.bookings_count;
+      unpaidBookings     += c.unpaid_count;
+      pendingReviewCount += c.pending_review_count;
+    }
   }
   // Legacy keys kept for the home-grid pending pill + chip counters elsewhere
   return {
@@ -2611,16 +3101,22 @@ function dayAggregate(date) {
 function renderTimes() {
   if (!state.selectedDate) return;
   const date = state.selectedDate;
-  const { slots, matrix, capacity } = state.overview;
+  const dayM = state.overview.matrix[date];
+  const slotList = (dayM && dayM.slots) || [];
 
   $('times-title').textContent = `รอบ · ${fmtDateLong(date)}`;
-  $('times-sub').textContent = `${slots.length} รอบ · กดเพื่อดูรายชื่อ`;
+  $('times-sub').textContent = `${slotList.length} รอบ · กดเพื่อดูรายชื่อ`;
 
   const root = $('times-list');
   root.innerHTML = '';
-  for (const time of slots) {
-    const m = matrix[date][time];
-    const slotCap = m.capacity || capacity;
+  if (!slotList.length) {
+    root.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:12px; text-align:center;">วันนี้ยังไม่ได้ตั้งค่ารอบ — แก้ไขในหน้า "ตั้งค่าเว็บไซต์"</div>`;
+    return;
+  }
+  for (const time of slotList) {
+    const m = dayM.cells[time];
+    const slotCap = m.capacity || (state.overview.default_capacity || 100);
+    const slotPrice = m.price != null ? m.price : (state.overview.default_price || 199);
     const pct = Math.min(100, (m.total_people / slotCap) * 100);
     let cls = 'time-item';
     if (m.total_people === 0) cls += ' empty';
@@ -2631,8 +3127,14 @@ function renderTimes() {
     const item = document.createElement('div');
     item.className = cls;
     const paid = m.verified_people + m.pending_review_people;
+    const priceLine = `
+      <div class="time-item-stat-line">
+        <span class="lbl">ราคา/คน</span>
+        <span class="val">${slotPrice.toLocaleString('th-TH')} บาท</span>
+      </div>`;
     const statsHtml = m.total_people > 0 ? `
       <div class="time-item-stats">
+        ${priceLine}
         <div class="time-item-stat-line">
           <span class="lbl">ลูกค้าทั้งหมด</span>
           <span class="val">${m.total_people} คน</span>
@@ -2654,7 +3156,7 @@ function renderTimes() {
           <span class="val">${m.unpaid_count}</span>
         </div>
       </div>
-    ` : '';
+    ` : `<div class="time-item-stats">${priceLine}</div>`;
     const isFull = m.total_people >= slotCap;
     const countDisplay = isFull
       ? `<div class="time-item-full-badge">เต็ม</div>`
@@ -2946,6 +3448,7 @@ function bookingsToCsv(bookings) {
   const headers = [
     '#', 'รหัสตั๋ว', 'ชื่อ-นามสกุล', 'เบอร์โทร', 'อีเมล',
     'จำนวนคน', 'วันที่จอง', 'รอบเวลา',
+    'ราคา/คน', 'ยอดรวม',
     'สถานะการชำระเงิน', 'ใช้สิทธิ์',
     'ส่งสลิปเมื่อ', 'ยืนยันเมื่อ', 'ใช้สิทธิ์เมื่อ',
     'ย้ายมาจากวัน', 'ย้ายมาจากรอบ',
@@ -2962,6 +3465,8 @@ function bookingsToCsv(bookings) {
     b.num_people,
     b.booking_date,
     fmtSlot(b.time_slot),
+    bookingPricePerPerson(b),
+    bookingExpectedTotal(b),
     STATUS_TH[b.payment_status] || b.payment_status,
     b.used ? 'ใช้สิทธิ์แล้ว' : '',
     b.slip_uploaded_at || '',
@@ -3045,6 +3550,7 @@ async function handleAction(action, booking, btn) {
 
 async function refreshAll() {
   await loadOverview();
+  renderDashboardFilter();
   renderHomeDays();
   if (state.selectedDate) {
     renderDayStatsBanner(state.selectedDate);
@@ -3107,11 +3613,13 @@ function renderTransferTimes() {
   root.innerHTML = '';
   const booking = state.transferBooking;
   const date = state.transferDate;
-  const matrix = state.overview.matrix[date];
+  const dayM = state.overview.matrix[date];
+  if (!dayM) { root.innerHTML = '<div style="padding:10px;color:var(--muted);font-size:12px;">วันนี้ยังไม่ได้ตั้งค่ารอบ</div>'; return; }
+  const slotList = dayM.slots || [];
 
-  for (const time of state.overview.slots) {
-    const m = matrix[time];
-    const cap = m.capacity || state.overview.capacity;
+  for (const time of slotList) {
+    const m = dayM.cells[time];
+    const cap = m.capacity || (state.overview.default_capacity || 100);
     const isCurrentSource = (date === booking.booking_date && time === booking.time_slot);
     // For destination capacity, exclude this booking if it's currently in this slot
     const usedAtDest = m.total_people - (isCurrentSource ? booking.num_people : 0);
@@ -3344,8 +3852,9 @@ function parseSlipText(rawText) {
 function renderSlipOcr(parsed, duplicates) {
   const b = state.modalBooking;
   const box = $('slip-ocr');
-  // Match check (best-effort): expected amount = 199 * num_people
-  const expected = b ? 199 * (b.num_people || 0) : null;
+  // Match check (best-effort): expected amount = total_amount (preferred)
+  // or slot price × num_people (fallback for legacy bookings without total).
+  const expected = b ? bookingExpectedTotal(b) : null;
   let amountBadge = '';
   if (parsed.amount && expected) {
     const got = parseFloat(parsed.amount.replace(/,/g, ''));
@@ -3424,12 +3933,13 @@ function openSlipModal(b) {
   state.modalBooking = b;
   $('slip-modal-title').textContent = `สลิป — ${b.name}`;
   loadSlipImage(b.id);
-  const totalDue = 199 * (b.num_people || 0);
+  const pricePerPerson = bookingPricePerPerson(b);
+  const totalDue = bookingExpectedTotal(b);
   $('slip-modal-info').innerHTML = `
     <div class="slip-amount-due">
       <div class="slip-amount-due-label">ยอดที่ต้องชำระ</div>
       <div class="slip-amount-due-value">${totalDue.toLocaleString('th-TH')} <span class="slip-amount-due-unit">บาท</span></div>
-      <div class="slip-amount-due-calc">199 × ${b.num_people} คน</div>
+      <div class="slip-amount-due-calc">${pricePerPerson.toLocaleString('th-TH')} × ${b.num_people} คน</div>
     </div>
     <div><b>ชื่อ:</b> ${escapeHtml(b.name)}</div>
     <div><b>เบอร์:</b> ${escapeHtml(b.phone)} &nbsp; <b>อีเมล:</b> ${escapeHtml(b.email)}</div>
