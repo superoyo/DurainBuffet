@@ -795,7 +795,12 @@ app.post('/api/admin/booking-days/:date', requireAdmin, (req, res) => {
     slots.sort((a, b) => a.time.localeCompare(b.time));
   }
 
-  // Conflict checks against existing bookings
+  // Conflict checks against existing bookings.
+  // Toggling just `public` or other flags without changing slot definitions
+  // never affects capacity, so we only run the slot/floor checks when the
+  // caller is actually editing the slot list. This lets admin hide a day
+  // from the public site even if an existing slot is "overbooked" relative
+  // to its stored capacity.
   const usage = slotUsageMapForDay(date);
 
   // Disabling a day with active bookings: blocked
@@ -806,29 +811,31 @@ app.post('/api/admin/booking-days/:date', requireAdmin, (req, res) => {
     }
   }
 
-  // Removing a slot that has active bookings: blocked
-  const newTimes = new Set(slots.map(s => s.time));
-  for (const time of Object.keys(usage)) {
-    if (usage[time] > 0 && !newTimes.has(time)) {
-      return res.status(409).json({
-        error: 'slot_has_active_bookings',
-        time,
-        count: usage[time],
-        message: `รอบ ${time} มีการจอง ${usage[time]} คนแล้ว ลบรอบไม่ได้`,
-      });
+  if (body.slots !== undefined) {
+    // Removing a slot that has active bookings: blocked
+    const newTimes = new Set(slots.map(s => s.time));
+    for (const time of Object.keys(usage)) {
+      if (usage[time] > 0 && !newTimes.has(time)) {
+        return res.status(409).json({
+          error: 'slot_has_active_bookings',
+          time,
+          count: usage[time],
+          message: `รอบ ${time} มีการจอง ${usage[time]} คนแล้ว ลบรอบไม่ได้`,
+        });
+      }
     }
-  }
 
-  // Capacity decrease below floor (per-slot): blocked
-  for (const s of slots) {
-    const floor = usage[s.time] || 0;
-    if (s.capacity < floor) {
-      return res.status(409).json({
-        error: 'below_floor',
-        time: s.time,
-        min_allowed: floor,
-        message: `รอบ ${s.time} มี ${floor} คนจองอยู่ ตั้งได้ต่ำสุด ${floor}`,
-      });
+    // Capacity decrease below floor (per-slot): blocked
+    for (const s of slots) {
+      const floor = usage[s.time] || 0;
+      if (s.capacity < floor) {
+        return res.status(409).json({
+          error: 'below_floor',
+          time: s.time,
+          min_allowed: floor,
+          message: `รอบ ${s.time} มี ${floor} คนจองอยู่ ตั้งได้ต่ำสุด ${floor}`,
+        });
+      }
     }
   }
 
