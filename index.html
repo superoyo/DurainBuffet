@@ -211,12 +211,20 @@
   }
   .date-card.disabled .date-status { color: var(--danger); background: #FEE2E2; }
   .slot-time { font-size: 17px; font-weight: 800; color: var(--text); }
-  /* "เหลือ N ที่นั่ง" — the most important info for the customer */
+  /* "เหลือ N ที่นั่ง" — the most important info for the customer.
+     Color tiers by remaining/capacity ratio:
+       > 50%   → green   (plenty of seats)
+       10-50%  → yellow  (filling up)
+       ≤ 10%   → red     (almost full)
+       0       → red + 'disabled' style
+  */
   .slot-meta {
     font-size: 15px; font-weight: 800;
-    color: var(--brand-red, var(--accent));
     margin-top: 4px;
   }
+  .slot-meta.cap-high  { color: #15803D; }
+  .slot-meta.cap-mid   { color: #B45309; }
+  .slot-meta.cap-low   { color: #B91C1C; }
   .slot-card.disabled .slot-meta { color: var(--danger); font-weight: 700; }
   /* Price is secondary info */
   .slot-meta-price {
@@ -1079,9 +1087,17 @@ function renderSlots() {
     const priceLine = info.price != null
       ? `<div class="slot-meta-price">${Number(info.price).toLocaleString('th-TH')} บาท/คน</div>`
       : '';
+    // Tier the "remaining" color by % of capacity left
+    let tierClass = '';
+    if (info.available && info.capacity > 0) {
+      const ratio = info.remaining / info.capacity;
+      if (ratio > 0.5)      tierClass = 'cap-high';
+      else if (ratio > 0.1) tierClass = 'cap-mid';
+      else                  tierClass = 'cap-low';
+    }
     card.innerHTML = `
       <div class="slot-time">${fmtSlot(time)}</div>
-      <div class="slot-meta">${info.available ? `เหลือ ${info.remaining} ที่นั่ง` : 'เต็ม'}</div>
+      <div class="slot-meta ${tierClass}">${info.available ? `เหลือ ${info.remaining} ที่นั่ง` : 'เต็ม'}</div>
       ${priceLine}
     `;
     if (info.available) card.onclick = () => { state.time = time; renderSlots(); $('next-2').disabled = false; };
