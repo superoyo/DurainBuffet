@@ -2518,8 +2518,41 @@ function renderDaySlotTable() {
   });
 }
 
-$('day-public-toggle').onchange = (e) => {
-  if (daysAdminState.draft) daysAdminState.draft.public = e.target.checked;
+// Public toggle: applies instantly (no Save needed). Optimistic UI with
+// revert on server error.
+$('day-public-toggle').onchange = async (e) => {
+  const date = daysAdminState.editing;
+  if (!date) return;
+  const next = e.target.checked;
+  const prev = !next; // since onchange means the value just flipped
+  if (daysAdminState.draft) daysAdminState.draft.public = next;
+  const toggle = e.target;
+  toggle.disabled = true;
+  try {
+    const r = await fetchJson('POST', `/api/admin/booking-days/${encodeURIComponent(date)}`, { public: next });
+    if (!r || !r.ok) {
+      // Revert toggle and warn
+      toggle.checked = prev;
+      if (daysAdminState.draft) daysAdminState.draft.public = prev;
+      alert((r && r.message) || 'อัปเดตไม่สำเร็จ');
+      return;
+    }
+    // Silent refresh of calendar coloring + dashboard pieces (no scroll/UI flash)
+    const days = await api('GET', '/api/admin/booking-days');
+    daysAdminState.data = days;
+    renderBookingCalendar();
+    loadOverview().then(() => {
+      renderDashboardFilter();
+      renderHomeDays();
+      renderHomeProgress();
+    });
+  } catch {
+    toggle.checked = prev;
+    if (daysAdminState.draft) daysAdminState.draft.public = prev;
+    alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+  } finally {
+    toggle.disabled = false;
+  }
 };
 
 $('day-bulk-price-apply').onclick = () => {
