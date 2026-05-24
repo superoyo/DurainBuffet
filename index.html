@@ -211,8 +211,18 @@
   }
   .date-card.disabled .date-status { color: var(--danger); background: #FEE2E2; }
   .slot-time { font-size: 17px; font-weight: 800; color: var(--text); }
-  .slot-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .slot-card.disabled .slot-meta { color: var(--danger); }
+  /* "เหลือ N ที่นั่ง" — the most important info for the customer */
+  .slot-meta {
+    font-size: 15px; font-weight: 800;
+    color: var(--brand-red, var(--accent));
+    margin-top: 4px;
+  }
+  .slot-card.disabled .slot-meta { color: var(--danger); font-weight: 700; }
+  /* Price is secondary info */
+  .slot-meta-price {
+    font-size: 11px; font-weight: 500;
+    color: var(--muted); margin-top: 2px;
+  }
 
   /* Form */
   .field { margin-bottom: 16px; }
