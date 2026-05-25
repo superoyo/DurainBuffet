@@ -1549,8 +1549,8 @@ app.post('/api/admin/bookings/:id/transfer', requireAdmin, (req, res) => {
   const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
   if (!booking) return res.status(404).json({ error: 'not_found' });
 
-  if (booking.payment_status !== 'verified') {
-    return res.status(409).json({ error: 'not_verified', message: 'ย้ายได้เฉพาะการจองที่ยืนยันชำระเงินแล้ว' });
+  if (booking.payment_status === 'cancelled') {
+    return res.status(409).json({ error: 'cancelled', message: 'การจองนี้ถูกยกเลิกแล้ว' });
   }
   if (booking.used) {
     return res.status(409).json({ error: 'already_used', message: 'การจองนี้ใช้สิทธิ์ไปแล้ว' });

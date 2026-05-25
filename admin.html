@@ -3352,8 +3352,12 @@ function renderBookingRow(b) {
       actions.push(`<button class="btn btn-ghost" data-action="unuse">ยกเลิกใช้สิทธิ์</button>`);
     } else {
       actions.push(`<button class="btn btn-accent" data-action="use">ใช้สิทธิ์</button>`);
-      actions.push(`<button class="btn btn-info" data-action="transfer">🔄 ย้ายรอบ</button>`);
     }
+  }
+  // Transfer is available for any active booking (admin can move before
+  // or after verifying). Only used / cancelled bookings can't be moved.
+  if (b.payment_status !== 'cancelled' && !b.used) {
+    actions.push(`<button class="btn btn-info" data-action="transfer">🔄 ย้ายรอบ</button>`);
   }
   if (b.payment_status === 'verified' || b.payment_status === 'rejected' || b.payment_status === 'cancelled') {
     actions.push(`<button class="btn btn-ghost" data-action="reset">รีเซ็ต</button>`);
